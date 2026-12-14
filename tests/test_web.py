@@ -16,6 +16,7 @@ from wca_records_analyser.web import (
     RecordProgressions,
     app,
     get_export_date_function,
+    get_location_table_function,
     get_map_function,
     get_overview_function,
     get_overview_map_function,
@@ -32,6 +33,7 @@ RECORDS_ROUTE = "/records"
 OVERVIEW_ROUTE = "/overview"
 OVERVIEW_ROWS_ROUTE = "/overview/rows"
 OVERVIEW_MAP_DATA_ROUTE = "/overview/map-data"
+OVERVIEW_LOCATIONS_ROUTE = "/overview/locations"
 SEARCH_NAME_PARAMETER = "name"
 SEARCH_QUERY_PARAMETER = "q"
 MAX_SEARCH_SUGGESTIONS = 10
@@ -228,6 +230,13 @@ def _map_returning(single_series, average_series):
         return {"singles": single_series, "averages": average_series}
 
     return _map
+
+
+def _location_table_returning(rows):
+    def _location_table(wca_id):
+        return rows
+
+    return _location_table
 
 
 def _get_overview_page(profile=MATS_VALK_PROFILE):
@@ -1359,3 +1368,95 @@ def test_overview_map_js_removes_loading_class_after_init():
 
 def test_overview_map_js_removes_class_from_loading_element():
     assert "classList.remove" in OVERVIEW_MAP_JS_PATH.read_text()
+
+
+# --- PR volume by location table ---
+
+LOCATION_A = "Chippenham, Wiltshire"
+LOCATION_B = "Weston-super-Mare, Somerset"
+LOCATION_TABLE_ROWS = [
+    {"location": LOCATION_A, "singles": 3, "averages": 2, "total": 5},
+    {"location": LOCATION_B, "singles": 1, "averages": 1, "total": 2},
+]
+
+
+def _get_overview_locations(rows=None):
+    app.dependency_overrides[get_location_table_function] = (
+        lambda: _location_table_returning(
+            rows if rows is not None else LOCATION_TABLE_ROWS
+        )
+    )
+    try:
+        client = TestClient(app)
+        return client.get(
+            OVERVIEW_LOCATIONS_ROUTE, params={"wca_id": MATS_VALK.wca_id}
+        )
+    finally:
+        app.dependency_overrides.clear()
+
+
+def test_overview_page_has_pr_volume_by_location_title():
+    response = _get_overview_page()
+
+    assert "PR volume by location" in response.text
+
+
+def test_overview_page_shows_the_location_table_right_after_the_map():
+    response = _get_overview_page()
+
+    map_index = response.text.index('id="overview-map"')
+    locations_index = response.text.index('id="overview-locations"')
+    assert map_index < locations_index
+
+
+def test_overview_page_loads_its_locations_from_the_fragment_endpoint():
+    response = _get_overview_page()
+
+    assert response.status_code == 200
+    assert (
+        f'data-rows-url="{OVERVIEW_LOCATIONS_ROUTE}?wca_id={MATS_VALK.wca_id}"'
+        in response.text
+    )
+
+
+def test_overview_includes_the_locations_loading_script():
+    response = _get_overview_page()
+
+    assert response.status_code == 200
+    version = static_asset_version("overview-locations.js")
+    assert f"/static/overview-locations.js?v={version}" in response.text
+
+
+def test_overview_locations_returns_ok():
+    response = _get_overview_locations()
+
+    assert response.status_code == 200
+
+
+def test_overview_locations_lists_each_location_with_its_counts():
+    response = _get_overview_locations()
+
+    assert LOCATION_A in response.text
+    assert LOCATION_B in response.text
+    assert "3" in response.text
+    assert "2" in response.text
+    assert "5" in response.text
+
+
+def test_overview_page_location_table_headings_are_ordered_average_single_total():
+    response = _get_overview_page()
+
+    location_index = response.text.index(">Location<")
+    average_index = response.text.index(">Average PRs<")
+    single_index = response.text.index(">Single PRs<")
+    total_index = response.text.index(">Total<")
+    assert location_index < average_index < single_index < total_index
+
+
+# --- overview-locations.js content checks ---
+
+OVERVIEW_LOCATIONS_JS_PATH = STATIC_DIRECTORY / "overview-locations.js"
+
+
+def test_overview_locations_js_fetches_rows_fragment():
+    assert "fetch(" in OVERVIEW_LOCATIONS_JS_PATH.read_text()

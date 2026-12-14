@@ -1,6 +1,10 @@
 import pytest
 
-from wca_records_analyser.map import to_map_series, to_overview_map_series
+from wca_records_analyser.map import (
+    pr_volume_by_location,
+    to_map_series,
+    to_overview_map_series,
+)
 from wca_records_analyser.wca_client import Competition, Result
 
 THREE_BY_THREE_EVENT_ID = "333"
@@ -233,3 +237,43 @@ def test_to_overview_map_series_is_empty_when_results_by_event_is_empty():
     series = to_overview_map_series({}, COMPETITIONS, OVERVIEW_EVENT_NAMES)
 
     assert series == []
+
+
+# --- pr_volume_by_location ---
+
+
+def test_pr_volume_by_location_has_one_row_per_location():
+    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS)
+
+    locations = [row["location"] for row in rows]
+    assert CITY_A in locations
+    assert CITY_B in locations
+    assert len(rows) == 2
+
+
+def test_pr_volume_by_location_counts_singles_and_averages_across_events():
+    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS)
+
+    # Chippenham: 333 singles=2, averages=1; 222 singles=1, averages=1.
+    city_a_row = next(r for r in rows if r["location"] == CITY_A)
+    assert city_a_row["singles"] == 3
+    assert city_a_row["averages"] == 2
+    assert city_a_row["total"] == 5
+
+    # Weston: 333 singles=1, averages=1.
+    city_b_row = next(r for r in rows if r["location"] == CITY_B)
+    assert city_b_row["singles"] == 1
+    assert city_b_row["averages"] == 1
+    assert city_b_row["total"] == 2
+
+
+def test_pr_volume_by_location_orders_rows_by_total_descending():
+    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS)
+
+    assert [row["location"] for row in rows] == [CITY_A, CITY_B]
+
+
+def test_pr_volume_by_location_is_empty_when_results_by_event_is_empty():
+    rows = pr_volume_by_location({}, COMPETITIONS)
+
+    assert rows == []
