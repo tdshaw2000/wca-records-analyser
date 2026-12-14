@@ -1374,9 +1374,28 @@ def test_overview_map_js_removes_class_from_loading_element():
 
 LOCATION_A = "Chippenham, Wiltshire"
 LOCATION_B = "Weston-super-Mare, Somerset"
+THREE_BY_THREE_NAME = "3x3x3 Cube"
+TWO_BY_TWO_NAME = "2x2x2 Cube"
 LOCATION_TABLE_ROWS = [
-    {"location": LOCATION_A, "singles": 3, "averages": 2, "total": 5},
-    {"location": LOCATION_B, "singles": 1, "averages": 1, "total": 2},
+    {
+        "location": LOCATION_A,
+        "singles": 3,
+        "averages": 2,
+        "total": 5,
+        "events": [
+            {"name": THREE_BY_THREE_NAME, "singles": 2, "averages": 1},
+            {"name": TWO_BY_TWO_NAME, "singles": 1, "averages": 1},
+        ],
+    },
+    {
+        "location": LOCATION_B,
+        "singles": 1,
+        "averages": 1,
+        "total": 2,
+        "events": [
+            {"name": THREE_BY_THREE_NAME, "singles": 1, "averages": 1},
+        ],
+    },
 ]
 
 
@@ -1481,3 +1500,73 @@ def test_overview_locations_js_does_not_redeclare_overview_rows_js_top_level_con
         )
     )
     assert not (rows_consts & locations_consts)
+
+
+# --- per-puzzle breakdown tooltips on the location table ---
+
+
+def test_overview_locations_shows_a_per_puzzle_breakdown_for_averages():
+    response = _get_overview_locations()
+
+    assert THREE_BY_THREE_NAME in response.text
+    assert TWO_BY_TWO_NAME in response.text
+
+
+def test_overview_locations_breakdown_has_one_tooltip_per_count():
+    response = _get_overview_locations()
+
+    # Three count cells per row (averages, singles, total) × two rows.
+    assert response.text.count('class="pr-breakdown"') == 6
+
+
+def test_overview_locations_total_breakdown_shows_both_single_and_average_counts():
+    # A row with just one event: the averages and singles breakdowns each
+    # name it once, and the Total breakdown names it a third time, since it
+    # carries both of that event's counts.
+    rows = [
+        {
+            "location": LOCATION_A,
+            "singles": 2,
+            "averages": 1,
+            "total": 3,
+            "events": [{"name": THREE_BY_THREE_NAME, "singles": 2, "averages": 1}],
+        }
+    ]
+    response = _get_overview_locations(rows=rows)
+
+    assert response.text.count(THREE_BY_THREE_NAME) == 3
+
+
+def test_overview_locations_breakdown_shows_a_dash_for_a_puzzle_with_no_average_pr():
+    rows = [
+        {
+            "location": LOCATION_A,
+            "singles": 1,
+            "averages": 0,
+            "total": 1,
+            "events": [{"name": THREE_BY_THREE_NAME, "singles": 1, "averages": 0}],
+        }
+    ]
+    response = _get_overview_locations(rows=rows)
+
+    assert "—" in response.text
+
+
+def test_overview_page_location_table_wrap_does_not_clip_tooltips():
+    # The breakdown tooltip renders above its cell via position: absolute,
+    # which the plain .table-wrap's overflow: hidden (for rounded corners)
+    # would clip away. The location table needs a wrapper that doesn't clip.
+    response = _get_overview_page()
+
+    locations_table_start = response.text.rindex(
+        '<div class="table-wrap', 0, response.text.index('id="overview-locations"')
+    )
+    wrapper_tag = response.text[locations_table_start:].split(">", 1)[0]
+    assert "location-table-wrap" in wrapper_tag
+
+
+def test_location_table_wrap_css_does_not_clip_its_contents():
+    css = (STATIC_DIRECTORY / "base.css").read_text()
+
+    location_wrap_rule = css[css.index(".location-table-wrap {") :]
+    assert "overflow: visible" in location_wrap_rule.split("}", 1)[0]

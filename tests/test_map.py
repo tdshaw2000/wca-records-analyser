@@ -243,7 +243,7 @@ def test_to_overview_map_series_is_empty_when_results_by_event_is_empty():
 
 
 def test_pr_volume_by_location_has_one_row_per_location():
-    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS)
+    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS, OVERVIEW_EVENT_NAMES)
 
     locations = [row["location"] for row in rows]
     assert CITY_A in locations
@@ -252,7 +252,7 @@ def test_pr_volume_by_location_has_one_row_per_location():
 
 
 def test_pr_volume_by_location_counts_singles_and_averages_across_events():
-    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS)
+    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS, OVERVIEW_EVENT_NAMES)
 
     # Chippenham: 333 singles=2, averages=1; 222 singles=1, averages=1.
     city_a_row = next(r for r in rows if r["location"] == CITY_A)
@@ -268,12 +268,23 @@ def test_pr_volume_by_location_counts_singles_and_averages_across_events():
 
 
 def test_pr_volume_by_location_orders_rows_by_total_descending():
-    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS)
+    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS, OVERVIEW_EVENT_NAMES)
 
     assert [row["location"] for row in rows] == [CITY_A, CITY_B]
 
 
 def test_pr_volume_by_location_is_empty_when_results_by_event_is_empty():
-    rows = pr_volume_by_location({}, COMPETITIONS)
+    rows = pr_volume_by_location({}, COMPETITIONS, OVERVIEW_EVENT_NAMES)
 
     assert rows == []
+
+
+def test_pr_volume_by_location_carries_a_per_puzzle_breakdown():
+    rows = pr_volume_by_location(RESULTS_BY_EVENT, COMPETITIONS, OVERVIEW_EVENT_NAMES)
+
+    city_a_row = next(r for r in rows if r["location"] == CITY_A)
+    events_by_name = {e["name"]: e for e in city_a_row["events"]}
+    assert events_by_name[THREE_BY_THREE_DISPLAY_NAME]["singles"] == 2
+    assert events_by_name[THREE_BY_THREE_DISPLAY_NAME]["averages"] == 1
+    assert events_by_name[TWO_BY_TWO_DISPLAY_NAME]["singles"] == 1
+    assert events_by_name[TWO_BY_TWO_DISPLAY_NAME]["averages"] == 1

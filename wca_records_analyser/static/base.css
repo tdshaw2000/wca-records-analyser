@@ -660,6 +660,68 @@ tbody td:last-child {
     flex-shrink: 0;
 }
 
+/* Location table: its tooltip needs to escape .table-wrap's rounded-corner
+   clipping to be visible, so this table doesn't clip its own overflow;
+   the corners are rounded on the edge cells themselves instead. */
+.location-table-wrap {
+    overflow: visible;
+}
+
+.location-table-wrap thead tr:first-child th:first-child {
+    border-top-left-radius: var(--radius);
+}
+
+.location-table-wrap thead tr:first-child th:last-child {
+    border-top-right-radius: var(--radius);
+}
+
+.location-table-wrap tbody tr:last-child td:first-child {
+    border-bottom-left-radius: var(--radius);
+}
+
+.location-table-wrap tbody tr:last-child td:last-child {
+    border-bottom-right-radius: var(--radius);
+}
+
+/* Hover a count to see its per-puzzle breakdown, the same way the map's own
+   circles do. */
+.pr-count {
+    position: relative;
+    cursor: default;
+}
+
+.pr-breakdown {
+    display: none;
+    position: absolute;
+    bottom: 100%;
+    right: 0;
+    margin-bottom: 0.4rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
+    padding: 0.4rem 0.6rem;
+    white-space: nowrap;
+    z-index: 10;
+}
+
+.pr-count:hover .pr-breakdown {
+    display: block;
+}
+
+.pr-breakdown table {
+    width: auto;
+}
+
+.pr-breakdown th,
+.pr-breakdown td {
+    padding: 0.15rem 0.5rem;
+    border: none;
+    text-align: left;
+    font-size: 0.85rem;
+    font-family: inherit;
+}
+
 /* Overview table: its cells hold ages as words, not times, so keep every column
    left-aligned in the body font, and let the event name link into that event. */
 .overview-table thead th:last-child,

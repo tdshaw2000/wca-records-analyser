@@ -95,42 +95,24 @@ def to_overview_map_series(results_by_event, competitions, event_names):
     ]
 
 
-def pr_volume_by_location(results_by_event, competitions):
+def pr_volume_by_location(results_by_event, competitions, event_names):
     """Return each location's single and average PR counts, busiest first.
 
-    Counts every single- and average-setting result across all events, grouped
-    by the competition's city; ties in total break on location name, for a
-    stable order.
+    Each row also carries the same per-puzzle breakdown as the overview map
+    (to_overview_map_series), for a tooltip on each count. Ties in total
+    break on location name, for a stable order.
     """
-    counts = {}
-    for results in results_by_event.values():
-        dated_results = sorted(
-            results, key=lambda r: competitions[r.competition_id].start_date
-        )
-        singles_flags = personal_record_flags([r.single for r in dated_results])
-        averages_flags = personal_record_flags([r.average for r in dated_results])
-
-        for result, is_single_pr, is_average_pr in zip(
-            dated_results, singles_flags, averages_flags
-        ):
-            if not is_single_pr and not is_average_pr:
-                continue
-            city = competitions[result.competition_id].city
-            if city not in counts:
-                counts[city] = {SINGLES_KEY: 0, AVERAGES_KEY: 0}
-            if is_single_pr:
-                counts[city][SINGLES_KEY] += 1
-            if is_average_pr:
-                counts[city][AVERAGES_KEY] += 1
+    overview_series = to_overview_map_series(results_by_event, competitions, event_names)
 
     rows = [
         {
-            LOCATION_KEY: city,
-            SINGLES_KEY: city_counts[SINGLES_KEY],
-            AVERAGES_KEY: city_counts[AVERAGES_KEY],
-            TOTAL_KEY: city_counts[SINGLES_KEY] + city_counts[AVERAGES_KEY],
+            LOCATION_KEY: group[CITY_KEY],
+            SINGLES_KEY: sum(event[SINGLES_KEY] for event in group[EVENTS_KEY]),
+            AVERAGES_KEY: sum(event[AVERAGES_KEY] for event in group[EVENTS_KEY]),
+            TOTAL_KEY: group[TOTAL_KEY],
+            EVENTS_KEY: group[EVENTS_KEY],
         }
-        for city, city_counts in counts.items()
+        for group in overview_series
     ]
     rows.sort(key=lambda row: (-row[TOTAL_KEY], row[LOCATION_KEY]))
     return rows
