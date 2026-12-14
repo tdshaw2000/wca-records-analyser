@@ -1460,3 +1460,24 @@ OVERVIEW_LOCATIONS_JS_PATH = STATIC_DIRECTORY / "overview-locations.js"
 
 def test_overview_locations_js_fetches_rows_fragment():
     assert "fetch(" in OVERVIEW_LOCATIONS_JS_PATH.read_text()
+
+
+def test_overview_locations_js_does_not_redeclare_overview_rows_js_top_level_consts():
+    # overview.html loads both as classic (non-module) <script src> tags on the
+    # same page; a top-level `const`/`let` is shared across all of them, so a
+    # name both files declare throws a SyntaxError and neither script runs.
+    import re
+
+    rows_consts = set(
+        re.findall(
+            r"^const (\w+)",
+            (STATIC_DIRECTORY / "overview-rows.js").read_text(),
+            re.MULTILINE,
+        )
+    )
+    locations_consts = set(
+        re.findall(
+            r"^const (\w+)", OVERVIEW_LOCATIONS_JS_PATH.read_text(), re.MULTILINE
+        )
+    )
+    assert not (rows_consts & locations_consts)
