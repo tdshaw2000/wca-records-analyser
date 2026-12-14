@@ -1,8 +1,38 @@
 {% for row in location_rows %}
     <tr>
         <td>{{ row.location }}</td>
-        <td>{{ row.averages }}</td>
-        <td>{{ row.singles }}</td>
-        <td>{{ row.total }}</td>
+        <td class="pr-count">
+            {{ row.averages }}
+            <div class="pr-breakdown" role="tooltip">
+                <table>
+                    <tr><th></th><th>Average</th></tr>
+                    {% for event in row.events %}
+                        <tr><td>{{ event.name }}</td><td>{{ event.averages or "—" }}</td></tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </td>
+        <td class="pr-count">
+            {{ row.singles }}
+            <div class="pr-breakdown" role="tooltip">
+                <table>
+                    <tr><th></th><th>Single</th></tr>
+                    {% for event in row.events %}
+                        <tr><td>{{ event.name }}</td><td>{{ event.singles or "—" }}</td></tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </td>
+        <td class="pr-count">
+            {{ row.total }}
+            <div class="pr-breakdown" role="tooltip">
+                <table>
+                    <tr><th></th><th>Single</th><th>Average</th></tr>
+                    {% for event in row.events %}
+                        <tr><td>{{ event.name }}</td><td>{{ event.singles or "—" }}</td><td>{{ event.averages or "—" }}</td></tr>
+                    {% endfor %}
+                </table>
+            </div>
+        </td>
     </tr>
 {% endfor %}

@@ -369,7 +369,7 @@ def get_location_table_function():
         results_by_event = {
             event_id: cached_results(wca_id, event_id) for event_id in profile.event_ids
         }
-        return pr_volume_by_location(results_by_event, competitions)
+        return pr_volume_by_location(results_by_event, competitions, EVENT_NAMES)
 
     return build_location_table
 
