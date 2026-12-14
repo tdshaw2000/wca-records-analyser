@@ -660,8 +660,31 @@ tbody td:last-child {
     flex-shrink: 0;
 }
 
-/* Location table: hover a count to see its per-puzzle breakdown, the same way
-   the map's own circles do. */
+/* Location table: its tooltip needs to escape .table-wrap's rounded-corner
+   clipping to be visible, so this table doesn't clip its own overflow;
+   the corners are rounded on the edge cells themselves instead. */
+.location-table-wrap {
+    overflow: visible;
+}
+
+.location-table-wrap thead tr:first-child th:first-child {
+    border-top-left-radius: var(--radius);
+}
+
+.location-table-wrap thead tr:first-child th:last-child {
+    border-top-right-radius: var(--radius);
+}
+
+.location-table-wrap tbody tr:last-child td:first-child {
+    border-bottom-left-radius: var(--radius);
+}
+
+.location-table-wrap tbody tr:last-child td:last-child {
+    border-bottom-right-radius: var(--radius);
+}
+
+/* Hover a count to see its per-puzzle breakdown, the same way the map's own
+   circles do. */
 .pr-count {
     position: relative;
     cursor: default;
