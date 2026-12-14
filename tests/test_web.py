@@ -1550,3 +1550,23 @@ def test_overview_locations_breakdown_shows_a_dash_for_a_puzzle_with_no_average_
     response = _get_overview_locations(rows=rows)
 
     assert "—" in response.text
+
+
+def test_overview_page_location_table_wrap_does_not_clip_tooltips():
+    # The breakdown tooltip renders above its cell via position: absolute,
+    # which the plain .table-wrap's overflow: hidden (for rounded corners)
+    # would clip away. The location table needs a wrapper that doesn't clip.
+    response = _get_overview_page()
+
+    locations_table_start = response.text.rindex(
+        '<div class="table-wrap', 0, response.text.index('id="overview-locations"')
+    )
+    wrapper_tag = response.text[locations_table_start:].split(">", 1)[0]
+    assert "location-table-wrap" in wrapper_tag
+
+
+def test_location_table_wrap_css_does_not_clip_its_contents():
+    css = (STATIC_DIRECTORY / "base.css").read_text()
+
+    location_wrap_rule = css[css.index(".location-table-wrap {") :]
+    assert "overflow: visible" in location_wrap_rule.split("}", 1)[0]
