@@ -19,6 +19,7 @@ EVENTS_KEY = "events"
 NAME_KEY = "name"
 SINGLES_KEY = "singles"
 AVERAGES_KEY = "averages"
+LOCATION_KEY = "location"
 
 
 def to_map_series(results, competitions, event_id, is_average):
@@ -92,6 +93,47 @@ def to_overview_map_series(results_by_event, competitions, event_names):
         }
         for city, data in city_groups.items()
     ]
+
+
+def pr_volume_by_location(results_by_event, competitions):
+    """Return each location's single and average PR counts, busiest first.
+
+    Counts every single- and average-setting result across all events, grouped
+    by the competition's city; ties in total break on location name, for a
+    stable order.
+    """
+    counts = {}
+    for results in results_by_event.values():
+        dated_results = sorted(
+            results, key=lambda r: competitions[r.competition_id].start_date
+        )
+        singles_flags = personal_record_flags([r.single for r in dated_results])
+        averages_flags = personal_record_flags([r.average for r in dated_results])
+
+        for result, is_single_pr, is_average_pr in zip(
+            dated_results, singles_flags, averages_flags
+        ):
+            if not is_single_pr and not is_average_pr:
+                continue
+            city = competitions[result.competition_id].city
+            if city not in counts:
+                counts[city] = {SINGLES_KEY: 0, AVERAGES_KEY: 0}
+            if is_single_pr:
+                counts[city][SINGLES_KEY] += 1
+            if is_average_pr:
+                counts[city][AVERAGES_KEY] += 1
+
+    rows = [
+        {
+            LOCATION_KEY: city,
+            SINGLES_KEY: city_counts[SINGLES_KEY],
+            AVERAGES_KEY: city_counts[AVERAGES_KEY],
+            TOTAL_KEY: city_counts[SINGLES_KEY] + city_counts[AVERAGES_KEY],
+        }
+        for city, city_counts in counts.items()
+    ]
+    rows.sort(key=lambda row: (-row[TOTAL_KEY], row[LOCATION_KEY]))
+    return rows
 
 
 def _accumulate_event_into_city_groups(results, competitions, event_id, event_name, city_groups):
