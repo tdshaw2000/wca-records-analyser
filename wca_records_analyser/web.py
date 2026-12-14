@@ -42,7 +42,11 @@ from wca_records_analyser.records import (
     daily_solve_range_over_time,
     single_record_progression,
 )
-from wca_records_analyser.map import to_map_series, to_overview_map_series
+from wca_records_analyser.map import (
+    pr_volume_by_location,
+    to_map_series,
+    to_overview_map_series,
+)
 from wca_records_analyser.wca_client import (
     PersonNotFound,
     get_competition_dates,
@@ -60,6 +64,7 @@ RECORDS_ROUTE = "/records"
 OVERVIEW_ROUTE = "/overview"
 OVERVIEW_ROWS_ROUTE = "/overview/rows"
 OVERVIEW_MAP_DATA_ROUTE = "/overview/map-data"
+OVERVIEW_LOCATIONS_ROUTE = "/overview/locations"
 ADMIN_ROUTE = "/admin"
 SEARCH_NAME_PARAMETER = "name"
 SEARCH_QUERY_PARAMETER = "q"
@@ -74,6 +79,7 @@ HOLDING_TEMPLATE = "holding.html"
 RECORDS_TEMPLATE = "records.html"
 OVERVIEW_TEMPLATE = "overview.html"
 OVERVIEW_ROWS_TEMPLATE = "overview_rows.html"
+OVERVIEW_LOCATIONS_TEMPLATE = "overview_locations.html"
 ADMIN_TEMPLATE = "admin.html"
 TEMPLATES_DIRECTORY = Path(__file__).parent / "templates"
 STATIC_ROUTE = "/static"
@@ -106,6 +112,8 @@ SKELETON_ROW_COUNT_CONTEXT_KEY = "skeleton_row_count"
 OVERVIEW_ROWS_URL_CONTEXT_KEY = "overview_rows_url"
 SINGLE_MAP_SERIES_CONTEXT_KEY = "single_map_series"
 AVERAGE_MAP_SERIES_CONTEXT_KEY = "average_map_series"
+OVERVIEW_LOCATIONS_CONTEXT_KEY = "location_rows"
+OVERVIEW_LOCATIONS_URL_CONTEXT_KEY = "overview_locations_url"
 SINGLE_FILTER = "single"
 AVERAGE_FILTER = "average"
 FLAG_CLASS_FILTER = "flag_class"
@@ -352,6 +360,20 @@ def get_overview_map_function():
     return build_overview_map
 
 
+def get_location_table_function():
+    """Provide the function used to build the PR-volume-by-location table (overridable in tests)."""
+
+    def build_location_table(wca_id):
+        profile = cached_profile(wca_id)
+        competitions = cached_competitions(wca_id)
+        results_by_event = {
+            event_id: cached_results(wca_id, event_id) for event_id in profile.event_ids
+        }
+        return pr_volume_by_location(results_by_event, competitions)
+
+    return build_location_table
+
+
 def _render_index(request, searched_name, results, export_date):
     return templates.TemplateResponse(
         request=request,
@@ -459,6 +481,9 @@ def overview(
             OVERVIEW_ROWS_URL_CONTEXT_KEY: (
                 f"{OVERVIEW_ROWS_ROUTE}?{WCA_ID_QUERY_PARAMETER}={wca_id}"
             ),
+            OVERVIEW_LOCATIONS_URL_CONTEXT_KEY: (
+                f"{OVERVIEW_LOCATIONS_ROUTE}?{WCA_ID_QUERY_PARAMETER}={wca_id}"
+            ),
             EXPORT_DATE_CONTEXT_KEY: export_date_function(),
         },
     )
@@ -487,6 +512,21 @@ def overview_map_data(
     overview_map_function=Depends(get_overview_map_function),
 ):
     return overview_map_function(wca_id)
+
+
+@app.get(OVERVIEW_LOCATIONS_ROUTE, response_class=HTMLResponse)
+def overview_locations_fragment(
+    request: Request,
+    wca_id: str,
+    location_table_function=Depends(get_location_table_function),
+):
+    return templates.TemplateResponse(
+        request=request,
+        name=OVERVIEW_LOCATIONS_TEMPLATE,
+        context={
+            OVERVIEW_LOCATIONS_CONTEXT_KEY: location_table_function(wca_id),
+        },
+    )
 
 
 @app.get(RECORDS_ROUTE, response_class=HTMLResponse)

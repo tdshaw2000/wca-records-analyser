@@ -50,6 +50,21 @@
             <div id="overview-map" data-map-url="/overview/map-data?wca_id={{ wca_id }}"></div>
         </div>
     </section>
+
+    <h2 class="chart-title">PR volume by location</h2>
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Location</th>
+                    <th>Average PRs</th>
+                    <th>Single PRs</th>
+                    <th>Total</th>
+                </tr>
+            </thead>
+            <tbody id="overview-locations" data-rows-url="{{ overview_locations_url }}"></tbody>
+        </table>
+    </div>
 {% endblock %}
 
 {% block scripts %}
@@ -57,4 +72,5 @@
     <script src="/static/overview-rows.js?v={{ static_version('overview-rows.js') }}"></script>
     <script src="/static/vendor/leaflet.js"></script>
     <script src="/static/overview-map.js?v={{ static_version('overview-map.js') }}"></script>
+    <script src="/static/overview-locations.js?v={{ static_version('overview-locations.js') }}"></script>
 {% endblock %}
