@@ -1,8 +1,8 @@
 {% for row in location_rows %}
     <tr class="location-row" tabindex="0">
         <td>{{ row.location }}</td>
-        <td>{{ row.averages }}</td>
         <td>{{ row.singles }}</td>
+        <td>{{ row.averages }}</td>
         <td class="pr-count">
             {{ row.total }}
             <div class="pr-breakdown" role="tooltip">
