@@ -1505,24 +1505,20 @@ def test_overview_locations_js_does_not_redeclare_overview_rows_js_top_level_con
 # --- per-puzzle breakdown tooltips on the location table ---
 
 
-def test_overview_locations_shows_a_per_puzzle_breakdown_for_averages():
+def test_overview_locations_shows_a_per_puzzle_breakdown():
     response = _get_overview_locations()
 
     assert THREE_BY_THREE_NAME in response.text
     assert TWO_BY_TWO_NAME in response.text
 
 
-def test_overview_locations_breakdown_has_one_tooltip_per_count():
+def test_overview_locations_has_exactly_one_breakdown_popup_per_row():
     response = _get_overview_locations()
 
-    # Three count cells per row (averages, singles, total) × two rows.
-    assert response.text.count('class="pr-breakdown"') == 6
+    assert response.text.count('class="pr-breakdown"') == len(LOCATION_TABLE_ROWS)
 
 
-def test_overview_locations_total_breakdown_shows_both_single_and_average_counts():
-    # A row with just one event: the averages and singles breakdowns each
-    # name it once, and the Total breakdown names it a third time, since it
-    # carries both of that event's counts.
+def test_overview_locations_breakdown_shows_both_single_and_average_counts():
     rows = [
         {
             "location": LOCATION_A,
@@ -1534,7 +1530,15 @@ def test_overview_locations_total_breakdown_shows_both_single_and_average_counts
     ]
     response = _get_overview_locations(rows=rows)
 
-    assert response.text.count(THREE_BY_THREE_NAME) == 3
+    assert "<th>Single</th>" in response.text
+    assert "<th>Average</th>" in response.text
+    assert response.text.count(THREE_BY_THREE_NAME) == 1
+
+
+def test_overview_locations_rows_are_focusable_to_show_their_breakdown():
+    response = _get_overview_locations()
+
+    assert response.text.count('tabindex="0"') == len(LOCATION_TABLE_ROWS)
 
 
 def test_overview_locations_breakdown_shows_a_dash_for_a_puzzle_with_no_average_pr():
@@ -1570,3 +1574,9 @@ def test_location_table_wrap_css_does_not_clip_its_contents():
 
     location_wrap_rule = css[css.index(".location-table-wrap {") :]
     assert "overflow: visible" in location_wrap_rule.split("}", 1)[0]
+
+
+def test_location_table_css_shows_the_breakdown_when_its_row_is_focused():
+    css = (STATIC_DIRECTORY / "base.css").read_text()
+
+    assert ".location-row:focus .pr-breakdown" in css

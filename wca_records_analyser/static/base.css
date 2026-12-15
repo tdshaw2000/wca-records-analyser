@@ -683,11 +683,14 @@ tbody td:last-child {
     border-bottom-right-radius: var(--radius);
 }
 
-/* Hover a count to see its per-puzzle breakdown, the same way the map's own
-   circles do. */
+/* Select (click or tab to) a row to see its per-puzzle breakdown, the same
+   way the map's own circles do. */
+.location-row {
+    cursor: pointer;
+}
+
 .pr-count {
     position: relative;
-    cursor: default;
 }
 
 .pr-breakdown {
@@ -705,7 +708,7 @@ tbody td:last-child {
     z-index: 10;
 }
 
-.pr-count:hover .pr-breakdown {
+.location-row:focus .pr-breakdown {
     display: block;
 }
 
