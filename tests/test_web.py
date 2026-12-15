@@ -1462,14 +1462,14 @@ def test_overview_locations_lists_each_location_with_its_counts():
     assert "5" in response.text
 
 
-def test_overview_page_location_table_headings_are_ordered_average_single_total():
+def test_overview_page_location_table_headings_are_ordered_single_average_total():
     response = _get_overview_page()
 
     location_index = response.text.index(">Location<")
-    average_index = response.text.index(">Average PRs<")
     single_index = response.text.index(">Single PRs<")
+    average_index = response.text.index(">Average PRs<")
     total_index = response.text.index(">Total<")
-    assert location_index < average_index < single_index < total_index
+    assert location_index < single_index < average_index < total_index
 
 
 # --- overview-locations.js content checks ---
